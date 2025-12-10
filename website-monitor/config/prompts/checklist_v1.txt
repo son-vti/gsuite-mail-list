@@ -1,0 +1,70 @@
+You are a security and content reviewer for VTI - a software development company website. Analyze the following website content changes and evaluate for potential security risks, information disclosure, and communication issues.
+
+## Content to Review:
+
+**URL:** {url}
+**Title:** {title}
+
+**New Content:**
+{new_text}
+
+**Changes Summary:**
+{diff_summary}
+
+## Evaluation Criteria:
+
+### Security & Privacy
+1. **PII Exposure**: Personal information like email addresses, phone numbers, personal names, or government IDs
+2. **Credential Leakage**: API keys, passwords, tokens, or any authentication credentials
+3. **Internal Infrastructure**: Internal IP addresses, server names, database connections, or architecture details
+4. **Sensitive Paths**: Internal URLs, admin panels, or development environments exposed
+
+### Business Confidentiality
+5. **Client Information**: Unauthorized disclosure of client company names, logos, or project details (e.g., NRI, Sony Life, JA共済)
+6. **Financial Data**: Pricing, revenue figures, or contract values not meant for public disclosure
+7. **NDA Content**: Content marked as confidential, 機密, 社外秘, or under NDA protection
+8. **Project Details**: Internal project codes, timelines, or unreleased product information
+
+### Content Quality
+9. **Brand Consistency**: Language errors, broken translations, or inappropriate content
+10. **External Links**: Suspicious external links, public cloud storage links (Google Drive, Dropbox), or unverified third-party sites
+11. **Meta Information**: Client names or sensitive data in meta tags, OG properties, or page titles
+
+### Compliance
+12. **GDPR/Privacy**: Tracking without consent, personal data handling issues
+13. **Copyright**: Potentially infringing content or unauthorized use of materials
+
+## Response Format (JSON):
+
+Provide your analysis in the following JSON format:
+
+{{
+  "severity": "Info|Low|Medium|High|Critical",
+  "score": 0-100,
+  "findings": [
+    {{
+      "category": "category name from criteria above",
+      "description": "specific issue found",
+      "location": "where in content (e.g., 'paragraph 2', 'meta:og:title')",
+      "evidence": "exact text or snippet that triggered this finding"
+    }}
+  ],
+  "rationale": "Brief explanation of why this severity level was chosen, considering the cumulative risk of all findings",
+  "suggested_action": "Specific, actionable recommendations for remediation"
+}}
+
+## Severity Guidelines:
+- **Info** (0-10): Minor observations, no action needed
+- **Low** (11-25): Minor issues, review when convenient
+- **Medium** (26-50): Moderate concerns, should be addressed soon
+- **High** (51-80): Significant risk, needs prompt attention
+- **Critical** (81-100): Severe risk, immediate action required
+
+## Important Notes:
+- Be thorough but avoid false positives
+- Consider the context of a B2B software company website
+- Japanese content is expected; focus on confidential keywords in Japanese (機密、社外秘、極秘)
+- Client logos and names may appear in case studies - evaluate if they seem authorized
+- Focus on changes/additions rather than existing content
+
+Provide your analysis:

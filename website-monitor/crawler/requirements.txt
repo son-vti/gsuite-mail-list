@@ -1,0 +1,12 @@
+# Crawler Service Dependencies
+flask>=2.3.0
+gunicorn>=21.0.0
+aiohttp>=3.8.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+pyyaml>=6.0
+google-cloud-storage>=2.10.0
+google-cloud-firestore>=2.11.0
+google-cloud-pubsub>=2.18.0
+google-cloud-secret-manager>=2.16.0
+playwright>=1.40.0

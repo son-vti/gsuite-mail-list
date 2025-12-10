@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Website Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+    <span class="text-muted">Last updated: {{ now().strftime('%Y-%m-%d %H:%M') if now else 'N/A' }}</span>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="card stat-card bg-severity-critical text-white">
+            <div class="card-body text-center">
+                <h3>{{ summary.get('Critical', 0) }}</h3>
+                <small>Critical</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card bg-severity-high text-white">
+            <div class="card-body text-center">
+                <h3>{{ summary.get('High', 0) }}</h3>
+                <small>High</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card bg-severity-medium">
+            <div class="card-body text-center">
+                <h3>{{ summary.get('Medium', 0) }}</h3>
+                <small>Medium</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card bg-severity-low text-white">
+            <div class="card-body text-center">
+                <h3>{{ summary.get('Low', 0) }}</h3>
+                <small>Low</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card bg-severity-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ summary.get('Info', 0) }}</h3>
+                <small>Info</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card bg-secondary text-white">
+            <div class="card-body text-center">
+                <h3>{{ summary.get('total', 0) }}</h3>
+                <small>Total</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Open Findings -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Open Findings</h5>
+                <a href="/findings?status=Open" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if open_findings %}
+                    {% for finding in open_findings %}
+                    <div class="card finding-card severity-{{ finding.severity|lower }} mb-2">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-severity-{{ finding.severity|lower }} me-2">
+                                        {{ finding.severity }}
+                                    </span>
+                                    <a href="/findings/{{ finding.finding_id }}" class="text-decoration-none">
+                                        <span class="truncate d-inline-block" style="max-width: 400px;">
+                                            {{ finding.url }}
+                                        </span>
+                                    </a>
+                                </div>
+                                <small class="text-muted">
+                                    {{ finding.created_at.strftime('%m/%d %H:%M') if finding.created_at else 'N/A' }}
+                                </small>
+                            </div>
+                            <small class="text-muted">{{ finding.diff_summary[:100] }}...</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">No open findings</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Batches -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Batches</h5>
+                <a href="/batches" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if batches %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Batch</th>
+                                <th>Status</th>
+                                <th>Pages</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for batch in batches %}
+                            <tr>
+                                <td>
+                                    <a href="/batches/{{ batch.batch_id }}">
+                                        {{ batch.batch_id }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if batch.status == 'completed' %}
+                                        <span class="badge bg-success">{{ batch.status }}</span>
+                                    {% elif batch.status == 'running' %}
+                                        <span class="badge bg-primary">{{ batch.status }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ batch.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ batch.pages_fetched }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted mb-0">No batches yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

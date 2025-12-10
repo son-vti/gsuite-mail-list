@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Batches - Website Monitor{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-clock-history"></i> Crawl Batches</h2>
+
+{% if batches %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Batch ID</th>
+                <th>Status</th>
+                <th>Started</th>
+                <th>Completed</th>
+                <th>Pages Fetched</th>
+                <th>Pages Changed</th>
+                <th>Findings</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in batches %}
+            <tr>
+                <td>
+                    <a href="/batches/{{ batch.batch_id }}">
+                        <code>{{ batch.batch_id }}</code>
+                    </a>
+                </td>
+                <td>
+                    {% if batch.status == 'completed' %}
+                        <span class="badge bg-success">{{ batch.status }}</span>
+                    {% elif batch.status == 'running' %}
+                        <span class="badge bg-primary">
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            {{ batch.status }}
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger">{{ batch.status }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ batch.started_at.strftime('%Y-%m-%d %H:%M') if batch.started_at else 'N/A' }}</td>
+                <td>{{ batch.completed_at.strftime('%Y-%m-%d %H:%M') if batch.completed_at else '-' }}</td>
+                <td>{{ batch.pages_fetched }}</td>
+                <td>{{ batch.pages_changed }}</td>
+                <td>{{ batch.findings_created }}</td>
+                <td>
+                    <a href="/findings?batch_id={{ batch.batch_id }}" class="btn btn-sm btn-outline-primary">
+                        View Findings
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> No batches found.
+</div>
+{% endif %}
+{% endblock %}

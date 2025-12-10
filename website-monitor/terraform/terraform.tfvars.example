@@ -1,0 +1,41 @@
+# Website Monitoring System - Terraform Variables Example
+# ========================================================
+# Copy this file to terraform.tfvars and customize values
+
+# Required
+project_id = "your-gcp-project-id"
+
+# Optional - customize as needed
+region             = "asia-southeast1"
+firestore_location = "asia-southeast1"
+
+# Crawl schedule (cron format)
+# "0 */6 * * *"  = Every 6 hours
+# "0 8,20 * * *" = At 8:00 AM and 8:00 PM
+# "*/30 * * * *" = Every 30 minutes
+crawl_schedule = "0 */6 * * *"
+
+timezone = "Asia/Ho_Chi_Minh"
+
+# Snapshot retention in days
+snapshot_retention_days = 180
+
+# Logging level
+log_level = "INFO"
+
+# Make viewer publicly accessible (set to true for internal testing)
+viewer_public = false
+
+# Alert notification channels (create in Cloud Monitoring first)
+# alert_notification_channels = [
+#   "projects/your-project/notificationChannels/xxxxx"
+# ]
+alert_notification_channels = []
+
+# Labels for all resources
+labels = {
+  app         = "website-monitor"
+  environment = "production"
+  managed-by  = "terraform"
+  team        = "isms"
+}

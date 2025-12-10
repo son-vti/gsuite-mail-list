@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Batch {{ batch.batch_id }} - Website Monitor{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="/batches">Batches</a></li>
+        <li class="breadcrumb-item active">{{ batch.batch_id }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        {% if batch.status == 'completed' %}
+            <span class="badge bg-success me-2">{{ batch.status }}</span>
+        {% elif batch.status == 'running' %}
+            <span class="badge bg-primary me-2">{{ batch.status }}</span>
+        {% else %}
+            <span class="badge bg-danger me-2">{{ batch.status }}</span>
+        {% endif %}
+        Batch {{ batch.batch_id }}
+    </h2>
+</div>
+
+<!-- Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <h3>{{ batch.pages_fetched }}</h3>
+                <small class="text-muted">Pages Fetched</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <h3>{{ batch.pages_changed }}</h3>
+                <small class="text-muted">Pages Changed</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <h3>{{ batch.pages_failed }}</h3>
+                <small class="text-muted">Pages Failed</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <h3>{{ findings|length }}</h3>
+                <small class="text-muted">Findings Created</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Batch Details -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Batch Details</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-sm">
+                    <tr>
+                        <th>Started At</th>
+                        <td>{{ batch.started_at.strftime('%Y-%m-%d %H:%M:%S') if batch.started_at else 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Completed At</th>
+                        <td>{{ batch.completed_at.strftime('%Y-%m-%d %H:%M:%S') if batch.completed_at else '-' }}</td>
+                    </tr>
+                    {% if batch.completed_at and batch.started_at %}
+                    <tr>
+                        <th>Duration</th>
+                        <td>{{ ((batch.completed_at - batch.started_at).total_seconds() / 60)|round(1) }} minutes</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-sm">
+                    <tr>
+                        <th>Config Hash</th>
+                        <td><code>{{ batch.config_hash }}</code></td>
+                    </tr>
+                    {% if batch.error_message %}
+                    <tr>
+                        <th>Error</th>
+                        <td class="text-danger">{{ batch.error_message }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Findings by Severity -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Findings</h5>
+        <a href="/findings?batch_id={{ batch.batch_id }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body">
+        {% if findings %}
+            <div class="row mb-3">
+                {% for severity, items in findings_by_severity.items() %}
+                <div class="col">
+                    <div class="text-center p-2 bg-severity-{{ severity|lower }} bg-opacity-10 rounded">
+                        <h4>{{ items|length }}</h4>
+                        <small>{{ severity }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="list-group">
+                {% for finding in findings[:10] %}
+                <a href="/findings/{{ finding.finding_id }}" class="list-group-item list-group-item-action">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-severity-{{ finding.severity|lower }}">{{ finding.severity }}</span>
+                            <span class="ms-2">{{ finding.url[:60] }}{% if finding.url|length > 60 %}...{% endif %}</span>
+                        </div>
+                        <small class="text-muted">Score: {{ finding.score }}</small>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+
+            {% if findings|length > 10 %}
+            <div class="text-center mt-3">
+                <a href="/findings?batch_id={{ batch.batch_id }}" class="btn btn-outline-primary">
+                    View all {{ findings|length }} findings
+                </a>
+            </div>
+            {% endif %}
+        {% else %}
+            <p class="text-muted mb-0">No findings in this batch</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

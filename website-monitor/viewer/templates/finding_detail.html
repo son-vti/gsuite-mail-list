@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Finding Detail - Website Monitor{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="/findings">Findings</a></li>
+        <li class="breadcrumb-item active">{{ finding.finding_id[:8] }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h2>
+            <span class="badge bg-severity-{{ finding.severity|lower }} me-2">{{ finding.severity }}</span>
+            Finding Detail
+        </h2>
+        <p class="text-muted mb-0">
+            <i class="bi bi-link-45deg"></i>
+            <a href="{{ finding.url }}" target="_blank">{{ finding.url }}</a>
+        </p>
+    </div>
+    <div>
+        {% if finding.review_status == 'Open' %}
+            <form method="POST" action="/findings/{{ finding.finding_id }}/review" class="d-inline">
+                <input type="hidden" name="status" value="Reviewed">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-lg"></i> Mark Reviewed
+                </button>
+            </form>
+            <form method="POST" action="/findings/{{ finding.finding_id }}/review" class="d-inline">
+                <input type="hidden" name="status" value="Dismissed">
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i> Dismiss
+                </button>
+            </form>
+        {% else %}
+            <span class="badge {% if finding.review_status == 'Reviewed' %}bg-success{% else %}bg-secondary{% endif %} fs-6">
+                {{ finding.review_status }}
+            </span>
+            <form method="POST" action="/findings/{{ finding.finding_id }}/review" class="d-inline">
+                <input type="hidden" name="status" value="Open">
+                <button type="submit" class="btn btn-outline-warning btn-sm">
+                    Reopen
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- Finding Info -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Details</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th>Finding ID</th>
+                        <td><code>{{ finding.finding_id }}</code></td>
+                    </tr>
+                    <tr>
+                        <th>Score</th>
+                        <td><span class="badge bg-severity-{{ finding.severity|lower }}">{{ finding.score }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>Batch</th>
+                        <td><a href="/batches/{{ finding.batch_id }}">{{ finding.batch_id }}</a></td>
+                    </tr>
+                    <tr>
+                        <th>Created</th>
+                        <td>{{ finding.created_at.strftime('%Y-%m-%d %H:%M') if finding.created_at else 'N/A' }}</td>
+                    </tr>
+                    {% if finding.review_status != 'Open' %}
+                    <tr>
+                        <th>Reviewed</th>
+                        <td>{{ finding.reviewed_at.strftime('%Y-%m-%d %H:%M') if finding.reviewed_at else 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Reviewed By</th>
+                        <td>{{ finding.reviewed_by or 'N/A' }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Rules Triggered -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-shield-exclamation"></i> Rules Triggered</h5>
+            </div>
+            <div class="card-body">
+                {% if finding.rules_triggered %}
+                    {% for rule in finding.rules_triggered %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <span class="badge bg-severity-{{ rule.severity|lower }}">{{ rule.rule_id }}</span>
+                        <p class="mb-1 small">{{ rule.description }}</p>
+                        {% if rule.matched_text %}
+                        <code class="small">{{ rule.matched_text[:50] }}{% if rule.matched_text|length > 50 %}...{% endif %}</code>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">No rules triggered</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Suggested Action -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightbulb"></i> Suggested Action</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ finding.suggested_action or 'No specific action suggested.' }}</p>
+            </div>
+        </div>
+
+        {% if finding.ai_rationale %}
+        <!-- AI Analysis -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-robot"></i> AI Analysis</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0 small">{{ finding.ai_rationale }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Diff View -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-diff"></i> Changes Summary</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ finding.diff_summary or diff_result.diff_summary }}</p>
+
+                {% if diff_result %}
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-light rounded">
+                            <h4>{{ diff_result.change_percentage }}%</h4>
+                            <small class="text-muted">Change</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-success bg-opacity-10 rounded">
+                            <h4>+{{ diff_result.links_added|length }}</h4>
+                            <small class="text-muted">Links Added</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 bg-danger bg-opacity-10 rounded">
+                            <h4>-{{ diff_result.links_removed|length }}</h4>
+                            <small class="text-muted">Links Removed</small>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Diff HTML -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between">
+                <h5 class="mb-0"><i class="bi bi-code-square"></i> Content Diff</h5>
+                <div>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="toggleDiffView()">
+                        Toggle View
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="diff-view" style="overflow-x: auto;">
+                    {{ diff_html|safe }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Metadata Changes -->
+        {% if current_meta %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-tags"></i> Metadata</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Previous</th>
+                            <th>Current</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Title</td>
+                            <td>{{ previous_meta.title or '-' }}</td>
+                            <td>{{ current_meta.title or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <td>Description</td>
+                            <td>{{ previous_meta.meta_description or '-' }}</td>
+                            <td>{{ current_meta.meta_description or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <td>Word Count</td>
+                            <td>{{ previous_meta.word_count or 0 }}</td>
+                            <td>{{ current_meta.word_count or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Links Count</td>
+                            <td>{{ previous_meta.links_count or 0 }}</td>
+                            <td>{{ current_meta.links_count or 0 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleDiffView() {
+    const diffView = document.getElementById('diff-view');
+    if (diffView.style.display === 'none') {
+        diffView.style.display = 'block';
+    } else {
+        diffView.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

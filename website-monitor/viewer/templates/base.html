@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Website Monitor{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --severity-info: #4285F4;
+            --severity-low: #34A853;
+            --severity-medium: #FBBC05;
+            --severity-high: #EA4335;
+            --severity-critical: #9C27B0;
+        }
+
+        .severity-info { color: var(--severity-info); }
+        .severity-low { color: var(--severity-low); }
+        .severity-medium { color: var(--severity-medium); }
+        .severity-high { color: var(--severity-high); }
+        .severity-critical { color: var(--severity-critical); }
+
+        .bg-severity-info { background-color: var(--severity-info); color: white; }
+        .bg-severity-low { background-color: var(--severity-low); color: white; }
+        .bg-severity-medium { background-color: var(--severity-medium); color: black; }
+        .bg-severity-high { background-color: var(--severity-high); color: white; }
+        .bg-severity-critical { background-color: var(--severity-critical); color: white; }
+
+        .sidebar {
+            min-height: 100vh;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+        }
+
+        .diff-table {
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .diff-add {
+            background-color: #d4edda;
+        }
+
+        .diff-remove {
+            background-color: #f8d7da;
+        }
+
+        .finding-card {
+            border-left: 4px solid #6c757d;
+            transition: transform 0.2s;
+        }
+
+        .finding-card:hover {
+            transform: translateX(5px);
+        }
+
+        .finding-card.severity-critical { border-left-color: var(--severity-critical); }
+        .finding-card.severity-high { border-left-color: var(--severity-high); }
+        .finding-card.severity-medium { border-left-color: var(--severity-medium); }
+        .finding-card.severity-low { border-left-color: var(--severity-low); }
+        .finding-card.severity-info { border-left-color: var(--severity-info); }
+
+        .stat-card {
+            border-radius: 10px;
+            transition: box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .truncate {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 300px;
+        }
+
+        pre.content-preview {
+            max-height: 400px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-2 d-none d-md-block sidebar py-4">
+                <div class="sticky-top">
+                    <h5 class="px-3 mb-4">
+                        <i class="bi bi-shield-check"></i> VTI Monitor
+                    </h5>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == '/' %}active fw-bold{% endif %}" href="/">
+                                <i class="bi bi-speedometer2"></i> Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if '/findings' in request.path %}active fw-bold{% endif %}" href="/findings">
+                                <i class="bi bi-exclamation-triangle"></i> Findings
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if '/batches' in request.path %}active fw-bold{% endif %}" href="/batches">
+                                <i class="bi bi-clock-history"></i> Batches
+                            </a>
+                        </li>
+                    </ul>
+
+                    <hr class="my-4">
+
+                    <div class="px-3">
+                        <h6 class="text-muted">Quick Filters</h6>
+                        <a href="/findings?severity=Critical" class="btn btn-sm btn-outline-danger mb-1 w-100">
+                            Critical
+                        </a>
+                        <a href="/findings?severity=High" class="btn btn-sm btn-outline-warning mb-1 w-100">
+                            High
+                        </a>
+                        <a href="/findings?status=Open" class="btn btn-sm btn-outline-primary mb-1 w-100">
+                            Open
+                        </a>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="px-3">
+                        <a href="/api/export" class="btn btn-sm btn-secondary w-100">
+                            <i class="bi bi-download"></i> Export CSV
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-10 ms-sm-auto px-4 py-4">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

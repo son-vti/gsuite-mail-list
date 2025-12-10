@@ -1,0 +1,227 @@
+# Website Monitoring System Configuration
+# ========================================
+
+# Seed URLs to start crawling
+seeds:
+  - https://vti.com.vn/ja/
+
+# Scope options: domain, etld1, all
+scope: domain
+
+# URL include pattern (regex)
+include: "^https?://vti\\.com\\.vn/ja"
+
+# URL exclude pattern (regex) - tracking params, tags, etc.
+exclude: "(utm_|fbclid=|/ja/tag|\\?share=|#)"
+
+# Paths requiring JavaScript rendering (Playwright)
+render_paths: "^https?://vti\\.com\\.vn/ja/(news|case-study)/"
+
+# Crawl limits
+max_pages: 5000
+max_depth: 6
+concurrency: 4
+delay_seconds: 0.8
+timeout_seconds: 30
+
+# Retry configuration
+retry:
+  max_attempts: 3
+  backoff_seconds: 2
+
+# AI evaluation settings
+ai:
+  enabled: true
+  model: gpt-4.1-mini
+  prompt_template_gcs: gs://vti-crawl-snapshots/prompts/checklist_v1.txt
+  max_tokens: 1000
+  temperature: 0.1
+
+# Checklist rules for content evaluation
+checklist:
+  rules:
+    # PII Detection
+    - id: PII_EMAIL
+      type: regex
+      pattern: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+      severity: Medium
+      description: "Email address detected in content"
+
+    - id: PII_PHONE_JP
+      type: regex
+      pattern: "(0\\d{1,4}-\\d{1,4}-\\d{4}|\\+81-?\\d{1,4}-?\\d{1,4}-?\\d{4})"
+      severity: Medium
+      description: "Japanese phone number detected"
+
+    - id: PII_PHONE_VN
+      type: regex
+      pattern: "(0\\d{9,10}|\\+84\\d{9,10})"
+      severity: Medium
+      description: "Vietnamese phone number detected"
+
+    # Client name disclosure
+    - id: CLIENT_NAME_DISCLOSURE
+      type: keyword
+      keywords:
+        - "NRI"
+        - "Sony Life"
+        - "JA共済"
+        - "野村総合研究所"
+        - "三菱UFJ"
+        - "みずほ"
+        - "住友"
+      severity: High
+      description: "Potential client name disclosure"
+
+    # Confidential keywords
+    - id: CONFIDENTIAL_KEYWORDS
+      type: keyword
+      keywords:
+        - "confidential"
+        - "NDA"
+        - "機密"
+        - "社外秘"
+        - "極秘"
+        - "internal only"
+        - "restricted"
+        - "bí mật"
+        - "nội bộ"
+      severity: High
+      description: "Confidential keywords detected"
+
+    # Technical information leakage
+    - id: TECH_INFO_LEAK
+      type: regex
+      pattern: "(api[-_]?key|password|secret|token|credential)\\s*[=:]\\s*['\"]?[A-Za-z0-9+/=]{8,}"
+      severity: Critical
+      description: "Potential credentials or API keys in content"
+
+    - id: INTERNAL_URL_LEAK
+      type: regex
+      pattern: "(192\\.168\\.|10\\.\\d+\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|localhost|127\\.0\\.0\\.1)"
+      severity: High
+      description: "Internal IP address or localhost reference"
+
+    - id: AWS_RESOURCE_LEAK
+      type: regex
+      pattern: "(arn:aws:[a-z0-9-]+:[a-z0-9-]*:\\d{12}|AKIA[0-9A-Z]{16})"
+      severity: Critical
+      description: "AWS ARN or Access Key detected"
+
+    # External links
+    - id: EXTERNAL_DRIVE_LINK
+      type: regex
+      pattern: "(docs\\.google\\.com|drive\\.google\\.com|dropbox\\.com|onedrive\\.live\\.com)/[^\\s\"'>]+"
+      severity: Medium
+      description: "External cloud storage link detected"
+
+    # Price information
+    - id: PRICE_DISCLOSURE
+      type: regex
+      pattern: "(¥|\\$|USD|JPY|VND)\\s*[\\d,]+[\\d.]*(万|億|million|billion)?"
+      severity: Low
+      description: "Price information detected"
+
+    # Meta tag issues
+    - id: META_CLIENT_NAME
+      type: meta_keyword
+      keywords:
+        - "NRI"
+        - "Sony"
+        - "JA共済"
+      fields:
+        - "og:title"
+        - "og:description"
+        - "twitter:title"
+        - "description"
+      severity: High
+      description: "Client name in meta tags"
+
+# Notification settings
+notify:
+  # Batch findings to avoid spam
+  batch_interval_seconds: 300
+
+  channels:
+    # Google Chat webhook (from Secret Manager)
+    google_chat:
+      enabled: true
+      webhook_secret: projects/vti-project/secrets/chat_webhook/versions/latest
+
+    # Email via Gmail API
+    email:
+      enabled: true
+      to:
+        - isms@vti.com.vn
+        - mkt@vti.com.vn
+      from: monitoring@vti.com.vn
+
+    # Slack webhook (optional)
+    slack:
+      enabled: false
+      webhook_secret: projects/vti-project/secrets/slack_webhook/versions/latest
+
+    # SMS for critical alerts (optional)
+    sms:
+      enabled: false
+      twilio_secret: projects/vti-project/secrets/twilio_credentials/versions/latest
+      to:
+        - "+84xxxxxxxxx"
+
+# Severity thresholds
+thresholds:
+  # Minimum severity for regular notifications
+  notification: Low
+  # Minimum severity for alarms (High priority alerts)
+  alarm: High
+
+# Scoring configuration
+scoring:
+  # Weight for each severity level
+  weights:
+    Info: 5
+    Low: 15
+    Medium: 35
+    High: 65
+    Critical: 100
+
+  # Score to severity mapping
+  score_mapping:
+    - max_score: 10
+      severity: Info
+    - max_score: 25
+      severity: Low
+    - max_score: 50
+      severity: Medium
+    - max_score: 80
+      severity: High
+    - max_score: 100
+      severity: Critical
+
+# Storage configuration
+storage:
+  bucket: vti-crawl-snapshots
+  snapshot_prefix: snapshots
+  firestore_collection_urls: urls
+  firestore_collection_findings: findings
+  firestore_collection_snapshots: snapshots
+
+  # GCS lifecycle - days to retain snapshots
+  retention_days: 180
+
+# Scheduler configuration
+scheduler:
+  # Run every 6 hours
+  cron: "0 */6 * * *"
+  timezone: "Asia/Ho_Chi_Minh"
+
+# GCP Project settings
+gcp:
+  project_id: vti-project
+  region: asia-southeast1
+
+# Logging configuration
+logging:
+  level: INFO
+  structured: true
+  include_trace_id: true

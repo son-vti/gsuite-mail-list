@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Findings - Website Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-exclamation-triangle"></i> Findings</h2>
+    <span class="text-muted">Total: {{ total }}</span>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Severity</label>
+                <select name="severity" class="form-select">
+                    <option value="">All</option>
+                    <option value="Critical" {% if severity == 'Critical' %}selected{% endif %}>Critical</option>
+                    <option value="High" {% if severity == 'High' %}selected{% endif %}>High</option>
+                    <option value="Medium" {% if severity == 'Medium' %}selected{% endif %}>Medium</option>
+                    <option value="Low" {% if severity == 'Low' %}selected{% endif %}>Low</option>
+                    <option value="Info" {% if severity == 'Info' %}selected{% endif %}>Info</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="All" {% if status == 'All' %}selected{% endif %}>All</option>
+                    <option value="Open" {% if status == 'Open' %}selected{% endif %}>Open</option>
+                    <option value="Reviewed" {% if status == 'Reviewed' %}selected{% endif %}>Reviewed</option>
+                    <option value="Dismissed" {% if status == 'Dismissed' %}selected{% endif %}>Dismissed</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Batch ID</label>
+                <input type="text" name="batch_id" class="form-control" value="{{ batch_id or '' }}" placeholder="e.g., 20241210_0600">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-filter"></i> Filter
+                </button>
+                <a href="/findings" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Findings List -->
+{% if findings %}
+<div class="list-group">
+    {% for finding in findings %}
+    <a href="/findings/{{ finding.finding_id }}" class="list-group-item list-group-item-action finding-card severity-{{ finding.severity|lower }}">
+        <div class="d-flex w-100 justify-content-between align-items-start">
+            <div>
+                <span class="badge bg-severity-{{ finding.severity|lower }} me-2">
+                    {{ finding.severity }}
+                </span>
+                <span class="badge {% if finding.review_status == 'Open' %}bg-warning text-dark{% elif finding.review_status == 'Reviewed' %}bg-success{% else %}bg-secondary{% endif %} me-2">
+                    {{ finding.review_status }}
+                </span>
+                <span class="fw-bold">{{ finding.url[:80] }}{% if finding.url|length > 80 %}...{% endif %}</span>
+            </div>
+            <small class="text-muted">
+                Score: {{ finding.score }}
+            </small>
+        </div>
+        <p class="mb-1 text-muted small">{{ finding.diff_summary[:150] }}...</p>
+        <div class="d-flex justify-content-between">
+            <small>
+                {% for rule in finding.rules_triggered[:3] %}
+                    <span class="badge bg-light text-dark">{{ rule.rule_id }}</span>
+                {% endfor %}
+                {% if finding.rules_triggered|length > 3 %}
+                    <span class="badge bg-light text-dark">+{{ finding.rules_triggered|length - 3 }} more</span>
+                {% endif %}
+            </small>
+            <small class="text-muted">
+                {{ finding.created_at.strftime('%Y-%m-%d %H:%M') if finding.created_at else 'N/A' }}
+            </small>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% set total_pages = (total / per_page)|round(0, 'ceil')|int %}
+{% if total_pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ page - 1 }}&severity={{ severity or '' }}&status={{ status or '' }}&batch_id={{ batch_id or '' }}">Previous</a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+            {% if p <= 5 or p > total_pages - 5 or (p >= page - 2 and p <= page + 2) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="?page={{ p }}&severity={{ severity or '' }}&status={{ status or '' }}&batch_id={{ batch_id or '' }}">{{ p }}</a>
+            </li>
+            {% elif p == 6 or p == total_pages - 5 %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ page + 1 }}&severity={{ severity or '' }}&status={{ status or '' }}&batch_id={{ batch_id or '' }}">Next</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> No findings match your criteria.
+</div>
+{% endif %}
+{% endblock %}
